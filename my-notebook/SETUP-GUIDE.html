@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Notebook – setup guide</title>
+<style>
+:root{--a:#5b5bd6;--bg:#fff;--t:#1c1c22;--t2:#5c5e6c;--b:#e2e2e8;--s:#f6f6f8}
+@media (prefers-color-scheme:dark){:root{--a:#8d8df2;--bg:#18181b;--t:#ececf1;--t2:#a9aab5;--b:#34343c;--s:#1f1f24}}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--t);line-height:1.6;margin:0}
+main{max-width:780px;margin:0 auto;padding:32px 22px 80px}
+h1{font-size:30px;line-height:1.2;margin:0 0 12px}
+h2{font-size:22px;margin:36px 0 10px;padding-top:8px}
+h1+p{font-size:17px;color:var(--t2)}
+a{color:var(--a)}
+hr{border:0;border-top:1px solid var(--b);margin:32px 0}
+code{font-family:ui-monospace,Consolas,monospace;background:var(--s);border:1px solid var(--b);border-radius:5px;padding:1px 5px;font-size:.92em;word-break:break-all}
+pre{background:var(--s);border:1px solid var(--b);border-radius:8px;padding:10px 14px;overflow:auto}
+pre code{border:0;padding:0;background:none}
+ol>li,ul>li{margin:6px 0}
+ol ul{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border:1px solid var(--b);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--s)}
+strong{font-weight:650}
+@media print{main{padding:0}}
+</style></head><body><main><h1>My Notebook: setup guide</h1>
+<p><em>Version 1.1</em></p>
+<p>My Notebook is your own note app for <strong>Windows, Android and iPad</strong>. Notes are saved on each device, so it works offline. They sync through <strong>your own Google Drive</strong>. Pictures are kept in Google Drive and videos on YouTube.</p>
+<p>Setting it up takes about 30 minutes, once. It&#39;s free. You need:</p>
+<ul>
+<li>a free <strong>GitHub</strong> account (this puts the app on the internet so all your devices can open it)</li>
+<li>your <strong>Google</strong> account</li>
+</ul>
+<hr>
+<h2>Part 1: Put the app online (GitHub Pages)</h2>
+<ol>
+<li><strong>Unzip</strong> <code>my-notebook.zip</code> on your PC. You&#39;ll get a folder called <code>my-notebook</code>.</li>
+<li>Go to <strong>github.com</strong> and sign up or sign in.</li>
+<li>Click <strong>+</strong> (top right) → <strong>New repository</strong>.<ul>
+<li>Repository name: <code>my-notebook</code></li>
+<li>Choose <strong>Public</strong>. GitHub Pages is free for public repositories. Only the app&#39;s code goes here. <strong>Your notes are never stored on GitHub.</strong></li>
+<li>Click <strong>Create repository</strong>.</li>
+</ul>
+</li>
+<li>On the new repository page, click the link <strong>uploading an existing file</strong>.
+Open the <code>my-notebook</code> folder on your PC, select <strong>everything inside it</strong> (Ctrl+A), and drag it into the browser window.
+Drag the <em>contents</em>, not the folder itself, so that <code>index.html</code> is at the top level.
+Wait until all files are listed, then click <strong>Commit changes</strong>.</li>
+<li>In the repository, click <strong>Settings</strong> → <strong>Pages</strong> (left menu).
+Under <strong>Build and deployment</strong>, set <strong>Source</strong> to <strong>Deploy from a branch</strong>, set <strong>Branch</strong> to <strong>main</strong> and <strong>/ (root)</strong>, then click <strong>Save</strong>.</li>
+<li>Wait 1–2 minutes and refresh the page. It will say <strong>&quot;Your site is live at <a href="https://YOUR-NAME.github.io/my-notebook/">https://YOUR-NAME.github.io/my-notebook/</a>&quot;</strong>.
+<strong>Write this address down.</strong> You can open it now: the app already works, but it saves notes on that device only.</li>
+</ol>
+<hr>
+<h2>Part 2: Let the app use Google Drive (Google Cloud, free)</h2>
+<p>This creates a &quot;Client ID&quot;, which is your app&#39;s permission to ask for access to your Google Drive.</p>
+<ol>
+<li>Go to <strong>console.cloud.google.com</strong> and sign in with your <strong>main</strong> Google account (the Drive where your notes should go). Accept the terms if asked.</li>
+<li><strong>Create a project:</strong> click the project picker at the top → <strong>New project</strong> → name it <code>My Notebook</code> → <strong>Create</strong>. Make sure it is selected at the top.</li>
+<li><strong>Turn on Google Drive:</strong> in the search bar, type <strong>Google Drive API</strong>, open it, and click <strong>Enable</strong>.</li>
+<li><strong>Set up the sign-in screen:</strong> in the search bar, type <strong>Google Auth Platform</strong> and open it → <strong>Get started</strong>.<ul>
+<li>App name: <code>My Notebook</code>. User support email: your email.</li>
+<li>Audience: <strong>External</strong>.</li>
+<li>Contact email: your email. Agree to the policy, then click <strong>Create</strong>.</li>
+</ul>
+</li>
+<li><strong>Allow your Google accounts:</strong> Google Auth Platform → <strong>Audience</strong> → <strong>Test users</strong> → <strong>Add users</strong>. Enter <strong>every Google account you&#39;ll use with the notebook</strong> (also any extra account you add later), then click <strong>Save</strong>.</li>
+<li><strong>Create the Client ID:</strong> Google Auth Platform → <strong>Clients</strong> → <strong>Create client</strong>.<ul>
+<li>Application type: <strong>Web application</strong>. Name: <code>My Notebook web</code>.</li>
+<li><strong>Authorized JavaScript origins</strong> → <strong>Add URI</strong>: <code>https://YOUR-NAME.github.io</code>
+(no slash at the end, and no <code>/my-notebook</code>)</li>
+<li><strong>Authorized redirect URIs</strong> → <strong>Add URI</strong>: <code>https://YOUR-NAME.github.io/my-notebook/</code>
+(with the slash at the end; the iPad home-screen app uses this)</li>
+<li>Click <strong>Create</strong>. <strong>Copy the Client ID</strong>. It ends with <code>.apps.googleusercontent.com</code>. You don&#39;t need the &quot;client secret&quot;.</li>
+<li>Google says changes here can take from 5 minutes to a few hours to start working.</li>
+</ul>
+</li>
+<li><strong>Put the Client ID into the app:</strong> on GitHub, open your repository → click <strong>config.js</strong> → click the <strong>pencil</strong> (Edit). Paste the Client ID between the quotes, like this:<pre><code>googleClientId: &#39;1234567890-abcdefg.apps.googleusercontent.com&#39;
+</code></pre>
+Click <strong>Commit changes</strong>. Wait a minute for GitHub Pages to update.</li>
+<li><strong>Optional: weekly approval.</strong> While the app is in &quot;Testing&quot;, Google asks you to approve it again every 7 days. Google lists the one permission this app uses (only the Drive files the app itself creates) as <em>non-sensitive</em>. You can try <strong>Audience → Publish app</strong>. If Google asks you to go through verification, just stay in Testing. Everything still works, and you&#39;ll approve it again about once a week.</li>
+</ol>
+<hr>
+<h2>Part 3: Install and connect on each device</h2>
+<p>Use the address from Part 1 (<code>https://YOUR-NAME.github.io/my-notebook/</code>).</p>
+<p><strong>Windows PC (Edge or Chrome)</strong></p>
+<ol>
+<li>Open the address. Click <strong>Connect</strong> in the blue box → choose your Google account.</li>
+<li>If Google shows <strong>&quot;Google hasn&#39;t verified this app&quot;</strong>, click <strong>Continue</strong>. It&#39;s your own app. Then allow access.</li>
+<li>To install it as an app: click the <strong>install icon</strong> at the right of the address bar (Edge: &quot;App available&quot;). In Edge you can also use <strong>⋯ → Apps → Install this site as an app</strong>.</li>
+</ol>
+<p><strong>Android (Chrome)</strong></p>
+<ol>
+<li>Open the address in Chrome → menu <strong>⋮</strong> → <strong>Add to Home screen</strong> → <strong>Install</strong>.</li>
+<li>Open <strong>Notebook</strong> from the home screen → <strong>Connect</strong> → the same Google account.</li>
+</ol>
+<p><strong>iPad (Safari)</strong></p>
+<ol>
+<li>Open the address in Safari → tap the <strong>Share</strong> button → <strong>Add to Home Screen</strong> → <strong>Add</strong> (keep &quot;Open as Web App&quot; switched on).</li>
+<li>Open <strong>Notebook</strong> from the home screen → <strong>Connect</strong>. The app goes to Google&#39;s sign-in page and comes back.</li>
+<li>If sign-in doesn&#39;t work, open the app&#39;s <strong>Settings → How to sign in to Google</strong> and choose the other option.</li>
+</ol>
+<hr>
+<h2>Using the app</h2>
+<p><strong>Organising</strong></p>
+<ul>
+<li><strong>Sections:</strong> use <strong>New section</strong> for groups like Work, Health or Recipes. The <strong>⋯</strong> next to a section lets you add sub-sections, rename it, change its colour, move it or delete it.</li>
+<li><strong>Notes:</strong> tap <strong>+</strong> for a new note. The note&#39;s <strong>⋯</strong> menu lets you pin, move, duplicate, <strong>share</strong>, <strong>export as Markdown</strong>, print or save as PDF, or move it to the Trash.</li>
+<li><strong>Full screen:</strong> the <strong>⛶</strong> button next to the note title hides the side panels so the note fills the window. Notes use the full width of the page; if you prefer a narrower column, choose it in <strong>Settings → Appearance → Note width</strong>.</li>
+<li><strong>Search</strong> looks through every note.</li>
+</ul>
+<p><strong>Writing</strong></p>
+<ul>
+<li><strong>Text style:</strong> the <strong>Normal text</strong> box in the toolbar switches between Normal text, Heading 1–4, Quote and Code. Shortcuts: <strong>Ctrl+Alt+1</strong> to <strong>Ctrl+Alt+4</strong> for headings, <strong>Ctrl+Alt+0</strong> for normal text. You can also type <code># </code>, <code>## </code>, <code>### </code> or <code>#### </code> at the start of a line.</li>
+<li>Other typing shortcuts: <code>- </code> starts a bullet list, <code>1. </code> a numbered list, <code>[] </code> a checklist and <code>&gt; </code> a quote.</li>
+<li><strong>Links to other notes:</strong> type <strong>@</strong> and start typing a note&#39;s name, then press Enter (or tap the note). If the note doesn&#39;t exist yet, choose <strong>New note &quot;…&quot;</strong>. Tap a note link to open that note.</li>
+<li><strong>Callout:</strong> highlights a key takeaway, warning, tip or links in a shaded box with an emoji. Tap the emoji in a callout to change its emoji or colour, or remove the box. Press Enter on an empty last line to leave the callout.</li>
+<li><strong>Emoji and icons (☺):</strong> pick from emoji categories or search, or open the <strong>★ Icons</strong> tab for line icons that take the text colour.</li>
+<li><strong>Divider:</strong> inserts a line. Tap the line to change its <strong>thickness</strong> (1–6 px), <strong>style</strong> (solid, dashed, dotted, double) and <strong>colour</strong>.</li>
+<li><strong>Paste</strong> text and pictures straight in (Ctrl+V, or long-press → Paste).</li>
+</ul>
+<p><strong>Inserting</strong></p>
+<ul>
+<li><strong>Table:</strong> while you&#39;re in a table, a strip of table tools appears under the toolbar.<ul>
+<li><strong>Formulas like Excel:</strong> type <code>=</code> in a cell, for example <code>=SUM(B2:B5)</code>, <code>=A2*B2</code>, <code>=AVERAGE(C2:C9)</code> or <code>=ROUND(D2/3, 2)</code>. Columns are A, B, C… and rows are 1, 2, 3… (the header row is row 1). The cell shows the result; click into it to see or change the formula.</li>
+<li><strong>Σ Sum</strong> adds up the numbers above (or to the left of) the cell, and <strong>fx Formulas</strong> lists every function: SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, ROUND, ROUNDUP, ROUNDDOWN, INT, ABS, SQRT, POWER, MOD, PRODUCT, MEDIAN, IF, AND, OR, NOT, CONCAT and TODAY.</li>
+</ul>
+</li>
+<li><strong>Picture:</strong> pictures upload to Google Drive (<code>My Notebook/images</code>) and are not kept on the device.</li>
+<li><strong>File:</strong> attach documents such as PDF, Word, Excel, PowerPoint or anything else, up to 300 MB each. You can also drag files into a note. They upload to Google Drive (<code>My Notebook/attachments</code>).<ul>
+<li><strong>Open</strong> shows PDFs, pictures, text, audio and video inside the app.</li>
+<li><strong>Download</strong> saves a copy.</li>
+<li><strong>Drive</strong> opens the file in Google Drive, which can preview Word and Excel files.</li>
+</ul>
+</li>
+<li><strong>Write (handwriting):</strong> works with Apple Pencil, Windows pens and Android styluses, and pen pressure changes the line. After you use a pen, your finger scrolls instead of drawing, so a resting hand doesn&#39;t leave marks. The <strong>Finger draws / Finger scrolls</strong> button switches this.</li>
+<li><strong>Flowchart:</strong> tap a shape to add it. If a shape is selected, the new one is added below it and connected with an arrow. Drag shapes to move them. Drag a <strong>blue dot</strong> onto another shape to draw an arrow. Double-tap a shape or arrow to edit its text, for example &quot;Yes&quot; or &quot;No&quot; on arrows.</li>
+<li><strong>Video:</strong> tap <strong>Video</strong> → <strong>Open YouTube upload</strong> → upload and choose <strong>Unlisted</strong> → copy the link → paste it into the box. You can also paste any YouTube link straight into a note.</li>
+<li><strong>Map:</strong> type a place name or address, paste a Google Maps link, or tap <strong>Use my location</strong>. The note shows the map with an <strong>Open in Google Maps</strong> link. Pasting a Google Maps link into a note also adds a map. The map preview uses Google&#39;s free map embed, which needs no key and costs nothing.</li>
+</ul>
+<p><strong>Reminders and the Calendar</strong></p>
+<ul>
+<li><strong>Reminder</strong> adds a reminder to the note, with a date, a time (or all day) and an optional repeat (daily, weekly, monthly or yearly). It shows in the note as an orange chip.</li>
+<li><strong>Calendar</strong> (in the left panel) shows every reminder from every note: a month view, the selected day, anything <strong>overdue</strong> and what&#39;s <strong>coming up</strong>. Tick a reminder there to mark it done, or tap it to open its note. <strong>+ Reminder</strong> in the Calendar creates a new note with a reminder. The red number shows how many are due today or overdue.</li>
+<li><strong>Alerts:</strong> while the app is open, a due reminder pops up in the app and as a device notification (allow alerts when asked, or in <strong>Settings → Appearance</strong>).<ul>
+<li>A free web app with no server of its own can&#39;t alert you when it&#39;s closed. To be alerted on your phone even then, tap the reminder chip and choose <strong>Add to Google Calendar</strong>, or <strong>Add to phone or computer calendar (.ics)</strong>.</li>
+</ul>
+</li>
+</ul>
+<p><strong>Sharing and exporting</strong></p>
+<ul>
+<li><strong>Share…</strong> (note menu) sends the note to another app (mail, messages, WhatsApp and so on), as a Markdown file, by email, or copies it.</li>
+<li><strong>Export as Markdown…</strong> shows the note in Markdown. You can copy it, download it as a <code>.md</code> file or share it. Pictures and attachments become links to Google Drive, and flowcharts become Mermaid diagrams.</li>
+<li><strong>AI:</strong> tap <strong>AI</strong> and pick a tool. The note (or the text you selected) is copied first, so you can paste it into the tool. Change the list in <strong>Settings → AI buttons</strong>. You can use any web address, and <code>{text}</code> in the address sends the text along.</li>
+<li><strong>Backup:</strong> <strong>Settings → Save backup file</strong> saves your notes and sections to a file.</li>
+</ul>
+<h2>Syncing</h2>
+<ul>
+<li>The app syncs on its own after changes and every few minutes. The status is shown at the top left. Tap it to sync now.</li>
+<li><strong>Google sign-ins last about an hour.</strong> When the status says <strong>&quot;Sign in to sync&quot;</strong>, tap it. Notes keep saving on the device in the meantime.</li>
+<li><strong>Offline:</strong> everything keeps working, and changes sync when you&#39;re back online.</li>
+<li>If the <strong>same note</strong> is changed on two devices before they sync, <strong>both versions are kept</strong>. One is named &quot;(conflict copy)&quot;.</li>
+</ul>
+<h2>When a Google Drive gets full</h2>
+<p>You asked for this to work by adding another Google account. Here is how it works:</p>
+<ol>
+<li>When the Drive in use has less than 250 MB free, the app shows a message. Tap <strong>Add account</strong>, or go to <strong>Settings → Add another Google account</strong>.</li>
+<li>Add the new account as a <strong>test user</strong> first (Part 2, step 5).</li>
+<li>New records and pictures then go to the new account. Older ones stay where they are, so <strong>keep every account in the list</strong>. On each device, sign in to each account once (the app tells you when).</li>
+</ol>
+<p><strong>Please note Google&#39;s rules:</strong> Google&#39;s Drive API terms list <em>&quot;file cloning tools that enable sharding of user storage and/or circumvention of Drive storage limits&quot;</em> among the uses that are not allowed without Google&#39;s written permission. Using extra accounts to get more free space falls under this. The option that fits Google&#39;s rules is to free up space or buy more Google storage. The extra-account feature only switches on if you add a second account, so whether to use it is your decision.</p>
+<h2>Where your things are stored</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Notes on each device</td>
+<td>In the browser&#39;s storage for the app (works offline)</td>
+</tr>
+<tr>
+<td>Synced notes and sections</td>
+<td>Google Drive → <code>My Notebook/records</code> (one small file each, so don&#39;t edit or rename them)</td>
+</tr>
+<tr>
+<td>Pictures</td>
+<td>Google Drive → <code>My Notebook/images</code></td>
+</tr>
+<tr>
+<td>Attached documents</td>
+<td>Google Drive → <code>My Notebook/attachments</code></td>
+</tr>
+<tr>
+<td>Videos</td>
+<td>Your YouTube account</td>
+</tr>
+<tr>
+<td>The app itself</td>
+<td>Your GitHub repository (code only, no notes)</td>
+</tr>
+</tbody></table>
+<p>If you clear the browser&#39;s data for the app, that device&#39;s copy is deleted. Anything already synced comes back when you sign in again.</p>
+<h2>Updating the app</h2>
+<ol>
+<li>Unzip the new version on your PC.</li>
+<li><strong>Delete <code>config.js</code> from the unzipped folder first.</strong> This keeps the copy on GitHub that already has your Client ID.</li>
+<li>In your GitHub repository, choose <strong>Add file → Upload files</strong>, drag in everything from the unzipped folder, and click <strong>Commit changes</strong>.</li>
+<li>Each device gets the new version the next time it opens the app online. If a device still shows the old version, close the app completely and open it again.</li>
+</ol>
+<p>Your notes and your Google setup stay as they are.</p>
+<h2>Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>origin_mismatch</strong> or <strong>redirect_uri_mismatch</strong></td>
+<td>The addresses in Part 2, step 6 don&#39;t match exactly. Check <code>https</code>, the spelling, and the slash at the end.</td>
+</tr>
+<tr>
+<td><strong>Access blocked</strong> / <strong>access_denied</strong></td>
+<td>Add that Google account under <strong>Audience → Test users</strong>.</td>
+</tr>
+<tr>
+<td>Nothing happens on Connect</td>
+<td>Allow pop-ups for the site, or choose <strong>Settings → How to sign in → Go to Google and come back</strong>.</td>
+</tr>
+<tr>
+<td>&quot;Google sign-in is still loading&quot;</td>
+<td>Wait a second and tap again.</td>
+</tr>
+<tr>
+<td>A picture says &quot;Sign in to … to see this picture&quot;</td>
+<td>Tap <strong>Sign in to sync</strong> at the top left.</td>
+</tr>
+<tr>
+<td>A change isn&#39;t on another device yet</td>
+<td>Tap the sync status on both devices.</td>
+</tr>
+</tbody></table>
+</main></body></html>
