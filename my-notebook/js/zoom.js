@@ -11,6 +11,7 @@
 
 import { $, h, clamp } from './util.js';
 import { icon } from './icons.js';
+import { renderInkSVG } from './ink.js';
 
 const MIN = 0.5, MAX = 3;
 const STEPS = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
@@ -34,6 +35,27 @@ export class NoteZoom {
     this.buildDock();
     this.bindGestures();
     new ResizeObserver(() => { if (this.z !== 1) this.layout(); }).observe(this.scroll);
+    // Print handwriting at its normal thickness.
+    window.addEventListener('beforeprint', () => this.redrawInk(1));
+    window.addEventListener('afterprint', () => this.redrawInk(this.z));
+  }
+
+  // Handwriting keeps the same line thickness on screen at every zoom level:
+  // zoomed in by z, its lines are drawn 1/z as thick, so they don't get fatter.
+  redrawInk(z = this.z) {
+    const k = 1 / z;
+    if (Number(this.body.dataset.inkScale || 1) === k && z === this.z && this.inkDrawnFor === this.noteId) return;
+    this.inkDrawnFor = this.noteId;
+    if (k === 1) delete this.body.dataset.inkScale; else this.body.dataset.inkScale = String(k);
+    for (const fig of this.body.querySelectorAll('figure.nb-ink')) {
+      try { fig.innerHTML = renderInkSVG(JSON.parse(fig.dataset.ink || '{}'), k); } catch { /* leave as is */ }
+    }
+  }
+
+  // During a pinch, redraw at most once per frame.
+  queueInk() {
+    if (this.inkRaf) return;
+    this.inkRaf = requestAnimationFrame(() => { this.inkRaf = 0; this.redrawInk(); });
   }
 
   // ---------- Controls ----------
@@ -68,7 +90,10 @@ export class NoteZoom {
     this.noteId = noteId;
     if (!supported) return;
     if (this.pan) this.setPan(false, { restore: false }); // the editor has just set up the note itself
+    this.inkDrawnFor = null; // a new note: its handwriting was drawn at 100%
+    delete this.body.dataset.inkScale;
     this.set(this.saved[noteId] || 1, { save: false, keepPlace: false });
+    this.redrawInk();
     this.scroll.scrollLeft = 0;
   }
 
@@ -103,6 +128,7 @@ export class NoteZoom {
     const fy = r.height ? (y - r.top) / r.height : 0;
     this.z = z;
     this.layout();
+    this.queueInk();
     if (keepPlace) {
       const r2 = this.body.getBoundingClientRect();
       this.scroll.scrollLeft += r2.left + fx * r2.width - x;

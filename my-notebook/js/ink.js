@@ -19,11 +19,13 @@ function points(s) {
 }
 
 // Outline of a stroke as an SVG path (a filled shape, so pressure can vary the width).
-export function strokePathD(s) {
+// k scales the line width only (not the positions): when the page is shown
+// zoomed in by z, k = 1/z keeps the line as thick on screen as at 100%.
+export function strokePathD(s, k = 1) {
   let pts = points(s);
   if (!pts.length) return '';
   const hl = s.t === 'hl';
-  const width = pr => (hl ? s.w : s.w * (s.pr ? 0.35 + pr * 1.15 : 1));
+  const width = pr => k * (hl ? s.w : s.w * (s.pr ? 0.35 + pr * 1.15 : 1));
   const allSame = pts.every(q => Math.abs(q[0] - pts[0][0]) < 0.5 && Math.abs(q[1] - pts[0][1]) < 0.5);
   if (pts.length === 1 || allSame) {
     const [x, y, pr] = pts[0];
@@ -72,8 +74,8 @@ function bounds(strokes) {
   return { x0, y0, x1, y1 };
 }
 
-// Picture of the handwriting shown inside the note.
-export function renderInkSVG(data) {
+// Picture of the handwriting shown inside the note. k: see strokePathD.
+export function renderInkSVG(data, k = 1) {
   const strokes = data?.strokes || [];
   if (!strokes.length) return '<div class="nb-empty-block">Empty handwriting – tap to edit</div>';
   const b = bounds(strokes);
@@ -85,7 +87,7 @@ export function renderInkSVG(data) {
   const paths = strokes.map(s => {
     const fill = s.c === 'auto' ? 'currentColor' : s.c;
     const op = s.t === 'hl' ? ' fill-opacity="0.35"' : '';
-    return `<path d="${strokePathD(s)}" fill="${fill}"${op}/>`;
+    return `<path d="${strokePathD(s, k)}" fill="${fill}"${op}/>`;
   }).join('');
   return `<svg class="nb-ink-svg" xmlns="http://www.w3.org/2000/svg" viewBox="${r1(x0)} ${r1(y0)} ${r1(vw)} ${r1(vh)}" style="width:${pct.toFixed(2)}%" role="img" aria-label="Handwriting">${paths}</svg>`;
 }
@@ -128,7 +130,7 @@ export function openInkEditor(initial) {
     const inkColor = () => getComputedStyle(ov).getPropertyValue('--text').trim() || '#111';
 
     function drawStroke(ctx, s) {
-      const d = strokePathD(s);
+      const d = strokePathD(s, 1 / zoom); // same thickness on screen at every zoom level
       if (!d) return;
       ctx.globalAlpha = s.t === 'hl' ? 0.35 : 1;
       ctx.fillStyle = s.c === 'auto' ? inkColor() : s.c;

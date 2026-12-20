@@ -226,7 +226,7 @@ export class Editor {
     fig.contentEditable = 'false';
     fig.classList.add('nb-block');
     try {
-      if (fig.classList.contains('nb-ink')) fig.innerHTML = renderInkSVG(JSON.parse(fig.dataset.ink || '{}'));
+      if (fig.classList.contains('nb-ink')) fig.innerHTML = renderInkSVG(JSON.parse(fig.dataset.ink || '{}'), Number(this.body.dataset.inkScale) || 1);
       else if (fig.classList.contains('nb-flow')) fig.innerHTML = renderFlowSVG(JSON.parse(fig.dataset.flow || '{}'));
       else if (fig.classList.contains('nb-map')) fig.innerHTML = mapBlockHtml(fig);
       else if (fig.classList.contains('nb-file')) fig.innerHTML = fileBlockHtml(fig);
