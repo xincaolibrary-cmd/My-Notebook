@@ -144,6 +144,31 @@ Use the address from Part 1 (`https://YOUR-NAME.github.io/my-notebook/`).
 - **AI:** tap **AI** and pick a tool. The note (or the text you selected) is copied first, so you can paste it into the tool. Change the list in **Settings → AI buttons**. You can use any web address, and `{text}` in the address sends the text along.
 - **Backup:** **Settings → Save backup file** saves your notes and sections to a file.
 
+## Section passwords
+
+- **Lock a section:** ⋯ next to the section → **Lock with password…**. The section, its sub-sections and their notes are hidden everywhere (lists, search, calendar, Trash, note links) until the password is entered. It applies on all your devices once it syncs.
+- **Recovery code:** when you lock a section, the app shows a recovery code once, like `ABCD-EFGH-JKLM-NPQR`. Copy it or save it as a file, and keep it somewhere safe away from the device (on paper or in a password manager).
+- **Forgot the password?** Tap the section, then **Forgot password?** in the password box. Enter the recovery code and choose a new password. The section opens, and you get a **new** recovery code (the old one stops working).
+- **Other options** (⋯ on an unlocked section): **Lock now**, **Change password…** (the recovery code keeps working), **New recovery code…**, **Remove password…**.
+- An unlocked section stays open until you tap **Lock sections again**, reload the app, or the app is in the background for 5 minutes.
+- Only scrambled check values of the password and recovery code are stored, never the password itself. The lock hides notes inside the app; it does **not** encrypt the note files in your Google Drive. Use a device passcode and 2-Step Verification on your Google account as well.
+
+### Forgotten section password without a recovery code
+
+Sections locked before version 1.3.1 have no recovery code until you choose **New recovery code…**. If you have lost both the password and the code, you can remove the lock by hand on a computer:
+
+1. Open the app in Chrome or Edge and press **F12** → **Console**.
+2. Paste the lines below, with your section's name in place of `Private`, and press Enter (if Chrome asks, type `allow pasting` first):
+
+```js
+const st = await import('./js/store.js');
+const s = [...st.state.sections.values()].find(x => x.name === 'Private' && !x.deleted);
+await st.updateSection(s.id, { lock: null });
+location.reload();
+```
+
+3. The section is unlocked on all devices after the next sync. Lock it again with a new password.
+
 ## Syncing
 
 - The app syncs on its own after changes and every few minutes. The status is shown at the top left. Tap it to sync now.

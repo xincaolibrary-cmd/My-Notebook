@@ -24,7 +24,8 @@ import { sanitizeHtml } from './sanitize.js';
 import { fontByKey } from './format.js';
 import {
   hasLock, isUnlocked, isHidden, noteHidden, lockedAncestor, checkPassword, setPassword, removePassword,
-  unlock, lockSection, lockAll, anyUnlocked
+  unlock, lockSection, lockAll, anyUnlocked,
+  newRecoveryCode, hasRecovery, setRecoveryCode, resetWithRecoveryCode
 } from './locks.js';
 import { NoteZoom } from './zoom.js';
 
@@ -86,7 +87,8 @@ async function askUnlock(s) {
   const ok = await modal({
     title: `🔒 ${s.name}`,
     body: h('div', {}, h('p', { class: 'dlg-msg', text: 'This section is locked. Enter its password to see its notes.' }), pw.el, err),
-    actions: [{ label: 'Cancel', value: false }, { label: 'Unlock', primary: true, value: true, id: 'dlgOk',
+    className: 'lock-dlg',
+    actions: [{ label: 'Forgot password?', value: 'forgot', id: 'forgotBtn' }, { label: 'Cancel', value: false }, { label: 'Unlock', primary: true, value: true, id: 'dlgOk',
       validate: async () => {
         if (await unlock(s.id, pw.input.value)) return true;
         err.textContent = 'That password is not right.';
@@ -98,7 +100,102 @@ async function askUnlock(s) {
       pw.input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dlg.querySelector('#dlgOk').click(); } });
     }
   });
-  return !!ok;
+  if (ok === 'forgot') return forgotPassword(s);
+  return ok === true;
+}
+
+// ---------- Recovery codes ----------
+// Show a recovery code once, with ways to keep it.
+async function showRecoveryCode(s, code, intro) {
+  const codeEl = h('div', { class: 'recovery-code', text: code });
+  const copyBtn = h('button', { class: 'btn sm', type: 'button', html: icon('copy', 16) + '<span>Copy</span>' });
+  copyBtn.onclick = () => navigator.clipboard?.writeText(code).then(() => toast('Recovery code copied.')).catch(() => toast('Could not copy. Please write the code down.'));
+  const saveBtn = h('button', { class: 'btn sm', type: 'button', html: icon('download', 16) + '<span>Save as file</span>' });
+  saveBtn.onclick = () => {
+    const text = `My Notebook – recovery code\nSection: ${s.name}\nCode: ${code}\nCreated: ${new Date().toLocaleString()}\n\nUse it with "Forgot password?" when the section asks for its password.\n`;
+    const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })), download: `Recovery code - ${s.name.replace(/[^\p{L}\p{N} ._-]/gu, '')}.txt` });
+    document.body.append(a); a.click(); a.remove();
+  };
+  const tick = h('input', { type: 'checkbox', id: 'rcSaved' });
+  await modal({
+    title: 'Your recovery code',
+    body: h('div', {},
+      h('p', { class: 'dlg-msg', text: intro }),
+      codeEl,
+      h('div', { class: 'recovery-btns' }, copyBtn, saveBtn),
+      h('p', { class: 'hint', text: 'This code is shown only now. Keep it somewhere safe and separate from this device – on paper, or in a password manager. Anyone with the code can open this section.' }),
+      h('label', { class: 'recovery-tick' }, tick, h('span', { text: 'I have saved my recovery code' }))),
+    actions: [{ label: 'Done', primary: true, value: true, id: 'rcDone' }],
+    onOpen: dlg => {
+      const done = dlg.querySelector('#rcDone');
+      done.disabled = true;
+      tick.onchange = () => { done.disabled = !tick.checked; };
+      // Closing with Esc or the X is not allowed until the box is ticked.
+      dlg.addEventListener('cancel', e => { if (!tick.checked) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+      dlg.querySelector('.dlg-head .icon-btn').hidden = true;
+    }
+  });
+}
+
+async function forgotPassword(s) {
+  if (!hasRecovery(s.id)) {
+    await modal({
+      title: 'No recovery code for this section',
+      body: h('div', {},
+        h('p', { class: 'dlg-msg', text: `"${s.name}" was locked before recovery codes were added to the app, so it has no recovery code.` }),
+        h('p', { class: 'dlg-msg', text: 'If you remember the password, open the section and choose ⋯ → "New recovery code…" so this cannot happen again. If you don\'t, the lock can still be removed by hand – see "Forgotten section password" in the README file of the app.' })),
+      actions: [{ label: 'OK', primary: true, value: true }]
+    });
+    return false;
+  }
+  const code = h('input', { class: 'input recovery-input', type: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'XXXX-XXXX-XXXX-XXXX' });
+  const pw = passwordField('New password', 'new-password');
+  const pw2 = passwordField('Type it again', 'new-password');
+  const err = errorLine();
+  let fresh = null;
+  const ok = await modal({
+    title: `Reset password for "${s.name}"`,
+    body: h('div', {},
+      h('p', { class: 'dlg-msg', text: 'Enter the recovery code you saved when you set the password, then choose a new password.' }),
+      h('div', { class: 'field' }, h('label', { text: 'Recovery code' }), code),
+      pw.el, pw2.el, err),
+    actions: [{ label: 'Cancel', value: false }, { label: 'Reset password', primary: true, value: true,
+      validate: async () => {
+        if (pw.input.value.length < 4) { err.textContent = 'Use at least 4 characters for the new password.'; return false; }
+        if (pw.input.value !== pw2.input.value) { err.textContent = 'The two new passwords are different.'; return false; }
+        err.textContent = 'Checking…';
+        fresh = await resetWithRecoveryCode(s.id, code.value, pw.input.value);
+        if (fresh) return true;
+        err.textContent = 'That recovery code is not right.';
+        return false;
+      } }],
+    onOpen: () => setTimeout(() => code.focus(), 30)
+  });
+  if (!ok || !fresh) return false;
+  await showRecoveryCode(s, fresh, `The password for "${s.name}" has been changed and the section is unlocked. Your old recovery code no longer works – here is your new one.`);
+  return true;
+}
+
+async function newRecoveryCodeFor(s) {
+  const cur = passwordField('Password');
+  const err = errorLine();
+  const ok = await modal({
+    title: `New recovery code for "${s.name}"`,
+    body: h('div', {},
+      h('p', { class: 'dlg-msg', text: hasRecovery(s.id) ? 'A new code will replace the old one, which will stop working.' : 'A recovery code lets you set a new password if you forget this one.' }),
+      cur.el, err),
+    actions: [{ label: 'Cancel', value: false }, { label: 'Create code', primary: true, value: true,
+      validate: async () => {
+        if (await checkPassword(s.id, cur.input.value)) return true;
+        err.textContent = 'That password is not right.';
+        return false;
+      } }],
+    onOpen: () => setTimeout(() => cur.input.focus(), 30)
+  });
+  if (!ok) return;
+  const code = newRecoveryCode();
+  await setRecoveryCode(s.id, code);
+  await showRecoveryCode(s, code, `Use this code with "Forgot password?" if you ever forget the password for "${s.name}".`);
 }
 
 // Unlock every locked section above (and including) this one, one at a time.
@@ -120,7 +217,7 @@ async function setSectionPassword(s) {
     body: h('div', {},
       h('p', { class: 'dlg-msg', text: 'The section, its sub-sections and their notes will be hidden until the password is entered. You will need it on each of your devices.' }),
       changing ? cur.el : null, pw.el, pw2.el,
-      h('p', { class: 'hint', text: 'There is no way to reset a forgotten password, so choose one you will remember. This hides the notes in the app; it does not encrypt the copies in your Google Drive.' }),
+      h('p', { class: 'hint', text: 'After locking, you will get a recovery code to keep safe: it is the only way to set a new password if you forget this one. This hides the notes in the app; it does not encrypt the copies in your Google Drive.' }),
       err),
     actions: [{ label: 'Cancel', value: false }, { label: changing ? 'Change password' : 'Lock section', primary: true, value: true,
       validate: async () => {
@@ -132,8 +229,22 @@ async function setSectionPassword(s) {
     onOpen: () => setTimeout(() => (changing ? cur : pw).input.focus(), 30)
   });
   if (!ok) return;
-  await setPassword(s.id, pw.input.value);
-  toast(changing ? 'Password changed.' : `"${s.name}" is now locked with a password.`);
+  if (changing) {
+    await setPassword(s.id, pw.input.value);
+    toast(hasRecovery(s.id) ? 'Password changed. Your recovery code still works.' : 'Password changed.');
+    if (!hasRecovery(s.id)) await newRecoveryCodeAfterChange(s);
+    return;
+  }
+  const code = newRecoveryCode();
+  await setPassword(s.id, pw.input.value, { recoveryCode: code });
+  await showRecoveryCode(s, code, `"${s.name}" is now locked. If you forget the password, this recovery code lets you set a new one.`);
+}
+
+// Sections locked before recovery codes existed get one when the password changes.
+async function newRecoveryCodeAfterChange(s) {
+  const code = newRecoveryCode();
+  await setRecoveryCode(s.id, code);
+  await showRecoveryCode(s, code, 'Here is a recovery code for this section. If you forget the password, it lets you set a new one.');
 }
 
 async function removeSectionPassword(s) {
@@ -271,6 +382,7 @@ function sectionMenu(anchor, s) {
     ? [
         { label: 'Lock now', icon: 'lock', onClick: () => lockSection(s.id) },
         { label: 'Change password…', icon: 'lock', onClick: () => setSectionPassword(s) },
+        { label: 'New recovery code…', icon: 'refresh', onClick: () => newRecoveryCodeFor(s) },
         { label: 'Remove password…', icon: 'unlock', onClick: () => removeSectionPassword(s) }
       ]
     : [{ label: 'Lock with password…', icon: 'lock', onClick: () => setSectionPassword(s) }];

@@ -1,7 +1,7 @@
 // Lets the app open without internet. Always tries the newest version first,
 // and falls back to the saved copy when offline.
 
-const CACHE = 'my-notebook-v4';
+const CACHE = 'my-notebook-v5';
 const FILES = [
   './', './index.html', './config.js', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/accounts.js', './js/auth.js', './js/backup.js', './js/db.js', './js/drive.js',

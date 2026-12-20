@@ -576,3 +576,13 @@ dialog.dlg::backdrop { background: rgba(10, 10, 22, 0.42); }
   .zoom-dock { display: none !important; }
   .nb-content { zoom: 1 !important; width: auto !important; }
 }
+
+/* 1.3.1: recovery codes */
+.lock-dlg #forgotBtn { margin-right: auto; border-color: transparent; background: none; color: var(--accent); padding-left: 4px; padding-right: 4px; }
+.lock-dlg #forgotBtn:hover { text-decoration: underline; }
+.recovery-code { font: 700 22px/1.3 ui-monospace, SFMono-Regular, Consolas, Menlo, monospace; letter-spacing: 0.06em; text-align: center; padding: 14px 10px; margin: 10px 0; border: 2px dashed var(--accent); border-radius: 10px; background: var(--accent-soft); user-select: all; -webkit-user-select: all; word-break: break-all; }
+.recovery-btns { display: flex; gap: 8px; justify-content: center; margin-bottom: 8px; }
+.recovery-btns .btn { gap: 6px; }
+.recovery-tick { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; cursor: pointer; }
+.recovery-tick input { width: 18px; height: 18px; accent-color: var(--accent); }
+.recovery-input { font-family: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace; letter-spacing: 0.05em; text-transform: uppercase; }
