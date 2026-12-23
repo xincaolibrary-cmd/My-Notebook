@@ -38,7 +38,13 @@ async function finishConnect(tok, expected, purpose) {
 }
 
 export async function handleRedirectResult(res) {
+  // A silent renewal that Google could not complete: just show "Sign in to sync".
+  if (res.error && res.purpose === 'renew') return;
   if (res.error) { toast(res.error, { type: 'error', timeout: 9000 }); return; }
+  if (res.purpose === 'renew') {
+    try { await acceptToken(res, { expected: res.email }); } catch { /* leave "Sign in to sync" */ }
+    return;
+  }
   try {
     await finishConnect(res, res.email, res.purpose);
   } catch (e) {

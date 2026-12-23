@@ -1,13 +1,13 @@
 // Lets the app open without internet. Always tries the newest version first,
 // and falls back to the saved copy when offline.
 
-const CACHE = 'my-notebook-v6';
+const CACHE = 'my-notebook-v9';
 const FILES = [
   './', './index.html', './config.js', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/accounts.js', './js/auth.js', './js/backup.js', './js/db.js', './js/drive.js',
   './js/editor.js', './js/flow.js', './js/icons.js', './js/images.js', './js/ink.js', './js/sanitize.js',
   './js/settings.js', './js/store.js', './js/sync.js', './js/ui.js', './js/util.js',
-  './js/blocks.js', './js/calendar.js', './js/format.js', './js/emoji.js', './js/formulas.js', './js/markdown.js', './js/share.js', './js/locks.js', './js/zoom.js',
+  './js/blocks.js', './js/calendar.js', './js/format.js', './js/emoji.js', './js/formulas.js', './js/markdown.js', './js/share.js', './js/locks.js', './js/zoom.js', './js/painter.js', './js/renew.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];
 

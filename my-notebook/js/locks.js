@@ -1,8 +1,9 @@
 // Section passwords.
 // A section with a password (and everything inside it, including its
 // sub-sections) stays hidden until the password is entered on this device.
-// Unlocking lasts until the app is closed, "Lock" is chosen, or the app has
-// been in the background for a while.
+// Unlocking lasts until "Lock" is chosen, or until the app has not been used
+// (no taps, typing or scrolling) for an hour. It survives the app being
+// closed and reopened within that hour.
 //
 // Only a salted PBKDF2 hash of the password is stored (and synced), so the
 // password itself is never saved anywhere. A recovery code, shown once when
@@ -13,8 +14,29 @@
 import { state, updateSection, emit } from './store.js';
 
 const ITERATIONS = 210000;
-const AUTO_LOCK_MS = 5 * 60 * 1000; // re-lock after 5 minutes in the background
-const unlocked = new Set();          // section ids unlocked in this session only
+const AUTO_LOCK_MS = 60 * 60 * 1000; // lock again after an hour without any use of the app
+const STORE_KEY = 'nb-unlocked';      // which sections are open, and when the app was last used
+const unlocked = new Set();
+
+// ---- Activity tracking ----
+let lastActive = Date.now();
+let lastSaved = 0;
+function saveUnlocked(force = false) {
+  if (!force && Date.now() - lastSaved < 30000) return;
+  lastSaved = Date.now();
+  try {
+    if (unlocked.size) localStorage.setItem(STORE_KEY, JSON.stringify({ ids: [...unlocked], at: lastActive }));
+    else localStorage.removeItem(STORE_KEY);
+  } catch { /* storage full or blocked */ }
+}
+// Sections still open from a moment ago (for example after the iPad reloaded the app).
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+  if (saved && Date.now() - saved.at < AUTO_LOCK_MS && Array.isArray(saved.ids)) {
+    saved.ids.forEach(id => unlocked.add(id));
+    lastActive = saved.at;
+  } else localStorage.removeItem(STORE_KEY);
+} catch { /* ignore */ }
 
 const enc = new TextEncoder();
 const toB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -93,6 +115,11 @@ export async function checkRecoveryCode(id, code) {
 
 // Set (or change) the password. Pass a recovery code to store a new one;
 // otherwise an existing recovery code is kept.
+function changed() {
+  saveUnlocked(true);
+  emit('locks');
+}
+
 export async function setPassword(id, password, { recoveryCode } = {}) {
   const old = state.sections.get(id)?.lock || {};
   const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -102,7 +129,7 @@ export async function setPassword(id, password, { recoveryCode } = {}) {
   else if (old.rhash) Object.assign(lock, { rsalt: old.rsalt, rhash: old.rhash });
   await updateSection(id, { lock });
   unlocked.add(id);
-  emit('locks');
+  changed();
 }
 
 // Replace only the recovery code (the password stays the same).
@@ -124,32 +151,43 @@ export async function resetWithRecoveryCode(id, code, newPassword) {
 export async function removePassword(id) {
   await updateSection(id, { lock: null });
   unlocked.delete(id);
-  emit('locks');
+  changed();
 }
 
 export async function unlock(id, password) {
   if (!(await checkPassword(id, password))) return false;
   unlocked.add(id);
-  emit('locks');
+  changed();
   return true;
 }
 
 export function lockSection(id) {
   unlocked.delete(id);
-  emit('locks');
+  changed();
 }
 
 export function lockAll() {
   if (!unlocked.size) return;
   unlocked.clear();
-  emit('locks');
+  changed();
 }
 
 export const anyUnlocked = () => [...unlocked].some(hasLock);
 
-// Lock everything again when the app has been in the background for a while.
-let hiddenAt = 0;
+// Lock everything again after an hour without any use of the app.
+function checkIdle() {
+  if (unlocked.size && Date.now() - lastActive > AUTO_LOCK_MS) lockAll();
+}
+function activity() {
+  checkIdle(); // an hour may have passed while the device was asleep
+  lastActive = Date.now();
+  if (unlocked.size) saveUnlocked();
+}
+for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input']) {
+  document.addEventListener(t, activity, { capture: true, passive: true });
+}
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') hiddenAt = Date.now();
-  else if (hiddenAt && Date.now() - hiddenAt > AUTO_LOCK_MS) lockAll();
+  if (document.visibilityState === 'visible') checkIdle();
+  else if (unlocked.size) saveUnlocked(true);
 });
+setInterval(checkIdle, 30000);

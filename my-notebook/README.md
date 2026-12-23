@@ -126,7 +126,8 @@ Use the address from Part 1 (`https://YOUR-NAME.github.io/my-notebook/`).
   - **Download** saves a copy.
   - **Drive** opens the file in Google Drive, which can preview Word and Excel files.
 - **Write (handwriting):** works with Apple Pencil, Windows pens and Android styluses, and pen pressure changes the line. After you use a pen, your finger scrolls instead of drawing, so a resting hand doesn't leave marks. The **Finger draws / Finger scrolls** button switches this.
-- **Flowchart:** tap a shape to add it. If a shape is selected, the new one is added below it and connected with an arrow. Drag shapes to move them. Drag a **blue dot** onto another shape to draw an arrow. Double-tap a shape or arrow to edit its text, for example "Yes" or "No" on arrows.
+- **Format painter (brush button):** put the cursor in text that looks the way you want, tap the brush, then select the text to change. With a mouse or pen it is applied as soon as you let go, and a single click changes that one word. On a touch screen, select the text and tap **Apply** in the bar at the bottom. Tap the brush twice to keep it on for several pastes, then tap **Done**. It copies bold, italic, underline, strikethrough, colour, highlight, font and size, and the heading style when whole lines are selected. Keyboard: **Ctrl+Alt+C** copies the format and **Ctrl+Alt+V** pastes it. One Undo takes a paste back.
+- **Flowchart:** tap a shape to add it. If a shape is selected, the new one is added below it and connected with an arrow. **Move a shape:** drag it with your finger, pen or mouse (on a keyboard, select it and use the arrow keys; Shift moves further). Drag a **blue dot** onto another shape to draw an arrow. **Arrow labels:** tap an arrow, then tap **Yes**, **No** or **Other text…** in the bar at the bottom (or double-tap the arrow). Arrows drawn from a Decision shape are selected straight away so you can label them. Double-tap a shape to edit its text.
 - **Video:** tap **Video** → **Open YouTube upload** → upload and choose **Unlisted** → copy the link → paste it into the box. You can also paste any YouTube link straight into a note.
 - **Map:** type a place name or address, paste a Google Maps link, or tap **Use my location**. The note shows the map with an **Open in Google Maps** link. Pasting a Google Maps link into a note also adds a map. The map preview uses Google's free map embed, which needs no key and costs nothing.
 
@@ -150,7 +151,7 @@ Use the address from Part 1 (`https://YOUR-NAME.github.io/my-notebook/`).
 - **Recovery code:** when you lock a section, the app shows a recovery code once, like `ABCD-EFGH-JKLM-NPQR`. Copy it or save it as a file, and keep it somewhere safe away from the device (on paper or in a password manager).
 - **Forgot the password?** Tap the section, then **Forgot password?** in the password box. Enter the recovery code and choose a new password. The section opens, and you get a **new** recovery code (the old one stops working).
 - **Other options** (⋯ on an unlocked section): **Lock now**, **Change password…** (the recovery code keeps working), **New recovery code…**, **Remove password…**.
-- An unlocked section stays open until you tap **Lock sections again**, reload the app, or the app is in the background for 5 minutes.
+- An unlocked section stays open until you tap **Lock sections again**, or until the app has not been used (no taps, typing or scrolling) for **one hour**. Closing and reopening the app within that hour does not lock it.
 - Only scrambled check values of the password and recovery code are stored, never the password itself. The lock hides notes inside the app; it does **not** encrypt the note files in your Google Drive. Use a device passcode and 2-Step Verification on your Google account as well.
 
 ### Forgotten section password without a recovery code
@@ -172,7 +173,7 @@ location.reload();
 ## Syncing
 
 - The app syncs on its own after changes and every few minutes. The status is shown at the top left. Tap it to sync now.
-- **Google sign-ins last about an hour.** When the status says **"Sign in to sync"**, tap it. Notes keep saving on the device in the meantime.
+- **Staying signed in:** Google gives the app access for an hour at a time, and the app renews it by itself. On a computer or Android, a Google window may flash open and closed when you tap in the app; on the iPad home-screen app, the app may reload once when you open it. You only need to tap **"Sign in to sync"** when Google itself asks again – about once a week while the Google project is in "Testing" (see step 8 of Part 2), or if you signed out of Google. Notes keep saving on the device in the meantime.
 - **Offline:** everything keeps working, and changes sync when you're back online.
 - If the **same note** is changed on two devices before they sync, **both versions are kept**. One is named "(conflict copy)".
 

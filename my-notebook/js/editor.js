@@ -7,6 +7,7 @@ import { $, h, debounce, htmlToText, escapeHtml, slug, download, uid } from './u
 import { icon, iconCss } from './icons.js';
 import { sanitizeHtml } from './sanitize.js';
 import { noteHidden } from './locks.js';
+import { FormatPainter } from './painter.js';
 import { state, on, emit, getNote, updateNote, createNote, discardNote, requestSync, liveSections } from './store.js';
 import { modal, promptText, menu, closeMenu, toast, overlay } from './ui.js';
 import {
@@ -97,6 +98,7 @@ export class Editor {
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* older browsers */ }
     this.buildToolbar();
     this.bind();
+    this.painter = new FormatPainter(this);
   }
 
   // Chrome sometimes puts lists or paragraphs inside a paragraph; lift them out.
@@ -161,6 +163,7 @@ export class Editor {
   }
 
   showEmpty() {
+    this.painter?.reset();
     this.note = null;
     this.closeMention();
     this.wrap.hidden = true;
@@ -437,7 +440,7 @@ export class Editor {
   buildToolbar() {
     const sep = () => h('span', { class: 'tb-sep' });
     const items = [
-      ['undo', 'Undo', () => this.exec('undo')],
+      ['undo', 'Undo', () => { if (this.painter?.undo()) { this.queueSave(); this.updateToolbarState(); } else this.exec('undo'); }],
       ['redo', 'Redo', () => this.exec('redo')],
       sep(),
       'STYLE',
@@ -449,6 +452,7 @@ export class Editor {
       ['strike', 'Strikethrough', () => this.exec('strikeThrough'), 'strikeThrough'],
       ['textColor', 'Text colour', b => this.colorMenu(b, 'fore')],
       ['highlighter', 'Highlight', b => this.colorMenu(b, 'back')],
+      ['paint', 'Format painter: copy the format of the text at the cursor, then select other text to paste it. Tap twice to keep it on. (Ctrl+Alt+C / Ctrl+Alt+V)', b => this.painter.click(b)],
       sep(),
       ['SPLIT', 'list', 'Bullet list', () => this.bulletCommand(), 'insertUnorderedList', 'Bullet styles and colours', b => this.bulletsMenu(b)],
       ['SPLIT', 'listOl', 'Numbered list (carries on from the list before)', () => this.numberCommand(), 'insertOrderedList', 'Numbering options: restart, continue, format', b => this.numbersMenu(b)],
@@ -918,12 +922,79 @@ export class Editor {
     return !r.toString().replace(/\u200B/g, '').length && !r.cloneContents().querySelector?.('img, figure, .nb-icon, .nb-reminder, a.nb-notelink');
   }
 
+  // Lines (paragraphs and headings) touched by the current selection.
+  selectedLines() {
+    const r = this.range;
+    if (!r || !this.body.contains(r.commonAncestorContainer)) return [];
+    return [...this.body.querySelectorAll('p,h1,h2,h3,h4')].filter(el => {
+      if (el.closest('figure') || el.parentElement.closest('p,h1,h2,h3,h4')) return false;
+      try { return r.intersectsNode(el); } catch { return false; }
+    });
+  }
+
+  // A size set with the size button would keep a line looking like a heading
+  // (or stop a heading looking like one), so changing the style clears it.
+  clearSizes(block) {
+    let changed = false;
+    for (const el of block.querySelectorAll('[data-fs]')) {
+      el.removeAttribute('data-fs');
+      changed = true;
+      if ((el.tagName === 'SPAN' || el.tagName === 'FONT') && !el.attributes.length) el.replaceWith(...el.childNodes);
+    }
+    if (block.style?.fontSize) { block.style.fontSize = ''; changed = true; }
+    if (changed) block.normalize();
+    return changed;
+  }
+
   setBlockStyle(tag) {
+    if (this.readOnly) return;
+    this.restoreRange();
     const cur = this.closestInBody('h1,h2,h3,h4,blockquote,pre')?.tagName || 'P';
+    const target = cur === tag && tag !== 'P' ? 'P' : tag;
+    const lineStyle = ['P', 'H1', 'H2', 'H3', 'H4'].includes(target);
+    const lines = lineStyle ? this.selectedLines() : [];
+    const sel = window.getSelection();
+
+    // Several lines selected: change each line on its own, so they are not
+    // joined together into one line.
+    if (lines.length > 1) {
+      const done = [];
+      for (const line of lines) {
+        const ind = line.getAttribute('data-indent');
+        const changes = line.tagName !== target;
+        const r = document.createRange();
+        r.selectNodeContents(line);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        this.range = r.cloneRange();
+        document.execCommand('formatBlock', false, `<${target.toLowerCase()}>`);
+        const now = this.closestInBody(INDENT_BLOCKS);
+        if (now) {
+          if (ind && !now.closest('li') && !now.hasAttribute('data-indent')) now.setAttribute('data-indent', ind);
+          if (changes) this.clearSizes(now);
+          done.push(now);
+        }
+      }
+      if (done.length) {
+        const r = document.createRange();
+        r.setStart(done[0], 0);
+        r.setEnd(done[done.length - 1], done[done.length - 1].childNodes.length);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      }
+      this.normalize();
+      this.saveRange();
+      this.queueSave();
+      this.updateToolbarState();
+      return;
+    }
+
     const ind = this.closestInBody(INDENT_BLOCKS)?.getAttribute('data-indent');
-    this.exec('formatBlock', `<${cur === tag && tag !== 'P' ? 'p' : tag.toLowerCase()}>`);
-    const now = ind && this.closestInBody(INDENT_BLOCKS);
-    if (now && !now.closest('li') && !now.hasAttribute('data-indent')) { now.setAttribute('data-indent', ind); this.queueSave(); }
+    this.exec('formatBlock', `<${target.toLowerCase()}>`);
+    const now = this.closestInBody(INDENT_BLOCKS);
+    if (now && ind && !now.closest('li') && !now.hasAttribute('data-indent')) { now.setAttribute('data-indent', ind); this.queueSave(); }
+    // Only when the style really changes, so sizes in an ordinary paragraph stay put.
+    if (lineStyle && now && cur !== target && this.clearSizes(now)) { this.queueSave(); this.updateToolbarState(); }
   }
 
   styleMenu(btn) {

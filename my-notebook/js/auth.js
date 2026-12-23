@@ -1,7 +1,8 @@
 // Google sign-in. Two ways to get a Drive access token:
 //  - popup (Windows, Android, iPad in Safari): Google's sign-in window opens and closes
 //  - redirect (iPad home-screen app): the app goes to Google's page and comes back
-// Tokens last about an hour. After that the app asks you to tap "Sign in to sync".
+// Tokens last about an hour; renew.js gets a new one without asking (silent
+// sign-in). Google only asks again when its own approval runs out.
 
 import { state, clientId } from './store.js';
 import { isIOS, isStandalone, uid } from './util.js';
@@ -37,7 +38,7 @@ export function appBaseUrl() {
 }
 
 // Must be called directly inside a click/tap handler (browsers block pop-ups otherwise).
-export function requestTokenPopup({ email = '', selectAccount = false } = {}) {
+export function requestTokenPopup({ email = '', selectAccount = false, silent = false } = {}) {
   const cfg = window.NOTEBOOK_CONFIG || {};
   if (cfg.testMode) {
     // Used only by automated tests.
@@ -53,7 +54,7 @@ export function requestTokenPopup({ email = '', selectAccount = false } = {}) {
       client_id: clientId(),
       scope: SCOPE,
       login_hint: email || undefined,
-      prompt: selectAccount ? 'select_account' : '',
+      prompt: silent ? 'none' : selectAccount ? 'select_account' : '',
       callback: r => {
         if (r.error) reject(new Error(r.error_description || r.error));
         else resolve({ token: r.access_token, expiresIn: Number(r.expires_in) || 3599 });
@@ -69,7 +70,7 @@ export function requestTokenPopup({ email = '', selectAccount = false } = {}) {
   });
 }
 
-export function startRedirectSignIn({ email = '', selectAccount = false, purpose = 'connect' } = {}) {
+export function startRedirectSignIn({ email = '', selectAccount = false, purpose = 'connect', silent = false } = {}) {
   const st = uid('st');
   localStorage.setItem(REDIRECT_KEY, JSON.stringify({ state: st, email, purpose, t: Date.now() }));
   const p = new URLSearchParams({
@@ -80,7 +81,8 @@ export function startRedirectSignIn({ email = '', selectAccount = false, purpose
     include_granted_scopes: 'true',
     state: st
   });
-  if (selectAccount) p.set('prompt', 'select_account');
+  if (silent) p.set('prompt', 'none');
+  else if (selectAccount) p.set('prompt', 'select_account');
   if (email) p.set('login_hint', email);
   location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + p.toString();
 }
@@ -95,7 +97,7 @@ export function consumeRedirectResult() {
   try { saved = JSON.parse(localStorage.getItem(REDIRECT_KEY) || 'null'); } catch { /* ignore */ }
   localStorage.removeItem(REDIRECT_KEY);
   if (!saved || p.get('state') !== saved.state) return { error: 'The Google sign-in reply did not match this app. Please try again.' };
-  if (p.get('error')) return { error: p.get('error') === 'access_denied' ? 'Google access was not allowed.' : p.get('error') };
+  if (p.get('error')) return { error: p.get('error') === 'access_denied' ? 'Google access was not allowed.' : p.get('error'), purpose: saved.purpose, email: saved.email };
   return { token: p.get('access_token'), expiresIn: Number(p.get('expires_in')) || 3599, email: saved.email, purpose: saved.purpose };
 }
 

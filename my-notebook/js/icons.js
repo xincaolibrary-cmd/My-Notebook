@@ -41,6 +41,7 @@ const I = {
   undo: '<path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   redo: '<path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   textColor: '<path d="M6 15L12 3l6 12M8.5 10h7"/>',
+  paint: '<path d="M18 3H6a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1z"/><path d="M19 6h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-7a1 1 0 0 0-1 1v2"/><rect x="10" y="14" width="4" height="7" rx="1"/>',
   highlighter: '<path d="M9 11l-5 5v3h3l5-5M9 11l6-6 4 4-6 6z"/>',
   eraser: '<path d="M7 20h13M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8z"/><path d="M9 11l5 5"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',

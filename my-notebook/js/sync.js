@@ -86,6 +86,7 @@ export async function acceptToken({ token, expiresIn }, { allowNew = false, expe
   const a = state.accounts[email] || (state.accounts[email] = { email });
   a.name = info.user.displayName || '';
   a.token = token;
+  delete a.signedOut;
   a.exp = Date.now() + Math.max(60, (expiresIn || 3599) - 60) * 1000;
   applyQuota(a, info.storageQuota);
   await saveAccounts();
@@ -99,7 +100,7 @@ export async function acceptToken({ token, expiresIn }, { allowNew = false, expe
 }
 
 export async function signOutDevice() {
-  for (const a of Object.values(state.accounts)) { a.token = null; a.exp = 0; }
+  for (const a of Object.values(state.accounts)) { a.token = null; a.exp = 0; a.signedOut = true; } // no automatic sign-in after this
   await saveAccounts();
   emit('accounts');
 }

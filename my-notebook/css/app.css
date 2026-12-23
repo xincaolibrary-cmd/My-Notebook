@@ -586,3 +586,20 @@ dialog.dlg::backdrop { background: rgba(10, 10, 22, 0.42); }
 .recovery-tick { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; cursor: pointer; }
 .recovery-tick input { width: 18px; height: 18px; accent-color: var(--accent); }
 .recovery-input { font-family: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace; letter-spacing: 0.05em; text-transform: uppercase; }
+
+/* 1.4: flowchart hint bar with arrow-label buttons */
+.flow-hint { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-height: 44px; }
+.flow-hint-acts { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.flow-hint-acts .btn { min-width: 52px; }
+
+/* 1.5: format painter */
+.nb-content.painting { cursor: copy; }
+.nb-content.painting * { cursor: copy; }
+.painter-bar { position: absolute; left: 14px; right: 210px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 7; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 8px 6px 12px; background: var(--bg); border: 1px solid var(--accent); border-radius: 11px; box-shadow: var(--shadow); font-size: 13px; color: var(--text2); max-width: 640px; }
+.painter-bar[hidden] { display: none; }
+.painter-ic { color: var(--accent); display: inline-grid; }
+.painter-text { flex: 1 1 200px; min-width: 0; }
+@media (max-width: 700px) {
+  .painter-bar { right: 14px; bottom: calc(62px + env(safe-area-inset-bottom)); }
+}
+@media print { .painter-bar { display: none !important; } }

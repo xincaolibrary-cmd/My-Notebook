@@ -180,7 +180,9 @@ export function openFlowEditor(initial) {
     const tools = h('div', { class: 'ov-tools' });
     const doneBtn = h('button', { class: 'btn primary', type: 'button', text: 'Done' });
     const cancelBtn = h('button', { class: 'btn', type: 'button', text: 'Cancel' });
-    const hint = h('div', { class: 'flow-hint' });
+    const hintText = h('span', { class: 'flow-hint-text' });
+    const hintActs = h('span', { class: 'flow-hint-acts' });
+    const hint = h('div', { class: 'flow-hint' }, hintText, hintActs);
     ov.append(h('div', { class: 'ov-head' }, cancelBtn, h('span', { class: 'ov-title', text: 'Flowchart' }), doneBtn), tools, stage, hint);
 
     const byId = () => Object.fromEntries(data.nodes.map(n => [n.id, n]));
@@ -246,9 +248,24 @@ export function openFlowEditor(initial) {
     }
 
     function addEdge(from, to, label = '') {
-      if (from === to) return;
-      if (data.edges.some(e => e.from === from && e.to === to)) return;
-      data.edges.push({ id: uid('e'), from, to, label });
+      if (from === to) return null;
+      if (data.edges.some(e => e.from === from && e.to === to)) return null;
+      const e = { id: uid('e'), from, to, label };
+      data.edges.push(e);
+      return e;
+    }
+
+    // An arrow leaving a decision usually needs a "Yes" / "No" label:
+    // select it, so the label buttons appear straight away.
+    function afterNewEdge(e) {
+      if (e && node(e.from)?.type === 'decision') sel = { kind: 'edge', id: e.id };
+    }
+
+    function setLabel(e, text) {
+      if (!e || (e.label || '') === text) return;
+      snapshot();
+      e.label = text;
+      render();
     }
 
     async function addShape(type) {
@@ -334,6 +351,15 @@ export function openFlowEditor(initial) {
     // ---- Pointer interaction ----
     let drag = null, dragLink = null, pan = null, lastTap = { t: 0, key: '' };
 
+    // A box opened by a double-tap must not be closed again by the "click"
+    // that a touch screen sends when the finger lifts (it lands on the box's backdrop).
+    function swallowNextClick() {
+      const stop = ev => { ev.preventDefault(); ev.stopPropagation(); cleanup(); };
+      const cleanup = () => { document.removeEventListener('click', stop, true); clearTimeout(timer); };
+      const timer = setTimeout(cleanup, 700);
+      document.addEventListener('click', stop, true);
+    }
+
     svg.addEventListener('pointerdown', e => {
       if (e.button > 0) return;
       const p = svgPoint(e);
@@ -364,12 +390,20 @@ export function openFlowEditor(initial) {
         const id = ng.dataset.node;
         if (connectMode) {
           if (!connectFrom) connectFrom = id;
-          else if (connectFrom !== id) { snapshot(); addEdge(connectFrom, id); connectFrom = id; }
+          else if (connectFrom !== id) {
+            snapshot();
+            const ne = addEdge(connectFrom, id);
+            connectFrom = id;
+            sel = { kind: 'node', id };
+            afterNewEdge(ne);
+            render();
+            return;
+          }
           sel = { kind: 'node', id };
           render();
           return;
         }
-        if (dbl) { const n = node(id); if (n) editText(n); return; }
+        if (dbl) { const n = node(id); if (n) { swallowNextClick(); editText(n); } return; }
         sel = { kind: 'node', id };
         const n = node(id);
         drag = { mode: 'move', id, dx: p.x - n.x, dy: p.y - n.y, moved: false, pid: e.pointerId, start: JSON.stringify(data) };
@@ -380,7 +414,7 @@ export function openFlowEditor(initial) {
         const ed = data.edges.find(x => x.id === eg.dataset.edge);
         sel = { kind: 'edge', id: eg.dataset.edge };
         render();
-        if (dbl && ed) editLabel(ed);
+        if (dbl && ed) { swallowNextClick(); editLabel(ed); }
         return;
       }
       // empty space: deselect and pan
@@ -421,7 +455,7 @@ export function openFlowEditor(initial) {
         const target = nodeAt(p.x, p.y, dragLink.from);
         const from = dragLink.from;
         dragLink = null;
-        if (target) { snapshot(); addEdge(from, target.id); }
+        if (target) { snapshot(); afterNewEdge(addEdge(from, target.id)); }
         render();
         return;
       }
@@ -476,13 +510,26 @@ export function openFlowEditor(initial) {
       delBtn.disabled = !sel;
       undoBtn.disabled = !history.length;
       redoBtn.disabled = !future.length;
-      hint.textContent = connectMode
+      textBtn.querySelector('span').textContent = sel?.kind === 'edge' ? 'Arrow label' : 'Edit text';
+      hintText.textContent = connectMode
         ? (connectFrom ? 'Now tap the shape the arrow should point to. Tap Connect again when finished.' : 'Tap the shape the arrow should start from.')
         : sel?.kind === 'node'
-          ? 'Drag to move. Drag a blue dot onto another shape to draw an arrow. Double-tap to edit text.'
-          : sel?.kind === 'edge' ? 'Double-tap the arrow, or use Edit text, to add a label like "Yes".'
-            : data.nodes.length ? 'Tap a shape to select it. Add a shape while one is selected to connect them automatically.'
+          ? 'Drag the shape to move it (or use the arrow keys). Drag a blue dot onto another shape to draw an arrow. Double-tap to edit text.'
+          : sel?.kind === 'edge' ? 'Arrow label:'
+            : data.nodes.length ? 'Tap a shape to select it, then drag it to move it. Tap an arrow to give it a label.'
               : 'Add a shape to begin.';
+      // Quick label buttons for the selected arrow.
+      hintActs.replaceChildren();
+      const ed = sel?.kind === 'edge' && !connectMode ? data.edges.find(x => x.id === sel.id) : null;
+      if (ed) {
+        const qb = (label, on, cls = '') => h('button', { class: `btn sm ${cls}`, type: 'button', text: label, onclick: on });
+        for (const word of ['Yes', 'No']) {
+          const b = qb(word, () => setLabel(ed, word), (ed.label || '') === word ? 'primary' : '');
+          hintActs.append(b);
+        }
+        hintActs.append(qb('Other text…', () => editLabel(ed)));
+        if (ed.label) hintActs.append(qb('Remove label', () => setLabel(ed, ''), 'ghost'));
+      }
     }
 
     const onKey = e => {
@@ -491,6 +538,18 @@ export function openFlowEditor(initial) {
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); (e.shiftKey ? redoBtn : undoBtn).click(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redoBtn.click(); }
       else if (e.key === 'Enter' && sel) { e.preventDefault(); textBtn.click(); }
+      else if (e.key.startsWith('Arrow') && sel?.kind === 'node') {
+        // Move the selected shape: one grid step, or five with Shift.
+        e.preventDefault();
+        const n = node(sel.id);
+        const d = GRID * (e.shiftKey ? 5 : 1);
+        const dx = e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0;
+        const dy = e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0;
+        if (!e.repeat) snapshot(); else changed = true;
+        n.x = clamp(n.x + dx, 0, STAGE_W - n.w);
+        n.y = clamp(n.y + dy, 0, STAGE_H - n.h);
+        render();
+      }
       else if (e.key === 'Escape') { sel = null; connectMode = false; connectFrom = null; render(); }
     };
     document.addEventListener('keydown', onKey);

@@ -28,6 +28,7 @@ import {
   newRecoveryCode, hasRecovery, setRecoveryCode, resetWithRecoveryCode
 } from './locks.js';
 import { NoteZoom } from './zoom.js';
+import { renewOnTap, renewOnResume, setRenewFlush } from './renew.js';
 
 const app = $('#app');
 const view = { kind: 'all', sectionId: null, noteId: null, query: '' };
@@ -911,11 +912,19 @@ async function init() {
   if (redirect) handleRedirectResult(redirect);
   if (clientId()) loadGoogleScript().catch(() => {});
 
+  // Keep Google access going without asking every hour (see renew.js).
+  setRenewFlush(() => editor.flush());
+  document.addEventListener('pointerdown', renewOnTap, true);
+  if (!redirect) setTimeout(renewOnResume, 1500);
+
   window.addEventListener('online', () => { renderSyncChip(); requestSync(500); });
   window.addEventListener('offline', renderSyncChip);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') editor.flush();
-    else if (Date.now() - syncState.lastSync > 30000) requestSync(300);
+    else {
+      renewOnResume();
+      if (Date.now() - syncState.lastSync > 30000) requestSync(300);
+    }
   });
   window.addEventListener('pagehide', () => editor.flush());
   setInterval(() => {
